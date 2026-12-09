@@ -1,45 +1,71 @@
-<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#090d18">
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>3D Model Viewer</title>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
 <style>
-:root{color-scheme:dark;--bg:#090d18;--panel:#151c2b;--blue:#287cff;--muted:#9aa8bd}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f7fb;font:15px system-ui, sans-serif;overflow:hidden}
-header{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#0d1320;border-bottom:1px solid #222b3c}
-.brand{font-weight:750;letter-spacing:.2px}.brand span{color:#3ea6ff}
-button{border:0;border-radius:14px;background:#202b3d;color:#fff;padding:11px 15px;font-weight:650}
-.primary{background:linear-gradient(110deg,#168cff,#315bff)}#stage{position:absolute;inset:58px 0 124px;background:radial-gradient(ellipse at 50% 45%,#202c42,#090d18 72%)}
-#stage canvas{display:block;width:100%;height:100%;touch-action:none}
-#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--muted)}
-#empty .cube{font-size:58px;color:#398fff}#empty h2{color:#fff;margin:8px 0}
-#toolbar{position:absolute;bottom:0;left:0;right:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom));background:#0d1320;border-top:1px solid #202a3a}
-.row{display:flex;gap:8px}.row button{flex:1;font-size:12px;padding:12px 5px}
-#filename{font-size:12px;color:var(--muted);margin:0 0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#status{font-size:12px;color:#8da0ba;margin-top:8px;min-height:16px}
-#file{display:none}.hint{font-size:12px;line-height:1.5}
-</style>
-</head>
-<body>
-<header><div class="brand">◇ <span>3D</span> Model Viewer</div><button id="openTop" class="primary">Открыть файл</button></header>
-<div id="stage">
-  <div id="empty"><div><div class="cube">◇</div><h2>Ваша 3D-сцена</h2><div class="hint">Откройте GLB, GLTF, OBJ, FBX или STL<br>и вращайте модель жестами</div></div></div>
+:root{--bg:#0b0e17;--card:#151a29;--ac:#2f6bff;--tx:#eef1f8;--mu:#8a93a8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:Roboto,system-ui,sans-serif;overflow:hidden}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.screen.on{display:flex}
+#start{align-items:center;background:radial-gradient(circle at 50% 30%,#18235a,#0b0e17 65%);padding:24px}
+h1{font-size:34px;margin:8px 0;text-align:center;line-height:1.1}
+p.sub{color:#c9d0e2;text-align:center;margin:0 0 20px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:28px;padding:15px;font-size:16px;width:100%;max-width:420px}
+.list{width:100%;max-width:420px;margin:18px 0;overflow:auto;flex:1}
+.item{background:var(--card);border-radius:12px;padding:14px;margin-bottom:8px}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;font-size:18px}
+.top .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{background:none;border:0;color:var(--tx);font-size:22px;padding:6px 10px}
+#view{position:relative;flex:1}canvas{width:100%;height:100%;display:block;touch-action:none}
+#info{position:absolute;left:14px;top:8px;font-size:12px;color:var(--mu);pointer-events:none;white-space:pre}
+#busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0b0e17cc;text-align:center;padding:30px;line-height:1.5}
+.bar{display:flex;gap:10px;padding:10px 14px}
+.bar button{flex:1;background:var(--card);color:var(--tx);border:0;border-radius:12px;padding:10px 2px;font-size:11px}
+.bar button.on{background:var(--ac)}.bar b{display:block;font-size:20px;font-weight:400}
+#set{background:var(--bg);z-index:5}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 18px}
+.seg{display:flex;gap:8px;padding:0 18px 10px}.seg button{flex:1;background:var(--card);color:var(--tx);border:0;border-radius:10px;padding:12px}
+.seg button.on{background:var(--ac)}
+.dot{width:38px;height:38px;border-radius:50%;border:2px solid #fff3;flex:none}.dot.on{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+.sw{width:46px;height:26px;border-radius:13px;background:#3a4156;position:relative}.sw.on{background:var(--ac)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}.sw.on::after{left:23px}
+.lb{padding:10px 18px 6px;color:var(--mu);font-size:14px}
+</style></head><body>
+
+<div id="start" class="screen on">
+ <div style="flex:.6"></div>
+ <svg width="96" height="96" viewBox="0 0 24 24" fill="none" stroke="#4aa3ff" stroke-width="1.6" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
+ <h1>3D Model<br>Viewer</h1><p class="sub">Открывайте и просматривайте<br>3D-модели на Android</p>
+ <button class="btn" onclick="Android.pick()">📂 Открыть файл</button>
+ <div class="lb" style="width:100%;max-width:420px">Встроенные модели</div>
+ <div class="list" id="bundled"></div>
+ <div class="lb">GLB · GLTF · OBJ · FBX · STL · .blend (через сборку)</div>
 </div>
-<section id="toolbar">
-  <div id="filename">Модель не загружена</div>
-  <div class="row">
-    <button id="reset">◎<br>Центр</button>
-    <button id="wire">▦<br>Сетка</button>
-    <button id="light">☼<br>Свет</button>
-    <button id="openBottom" class="primary">＋<br>Открыть</button>
-  </div>
-  <div id="status">Готов к работе · Нужен интернет для загрузки движка 3D</div>
-</section>
-<input id="file" type="file" accept=".glb,.gltf,.obj,.fbx,.stl,.bin,.png,.jpg,.jpeg">
-<script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
-</script>
+
+<div id="viewer" class="screen">
+ <div class="top"><button class="ic" onclick="onBack()">←</button><span class="t" id="title"></span><button class="ic" onclick="shot()">📷</button><button class="ic" onclick="openSet(1)">⚙</button></div>
+ <div id="view"><canvas id="c"></canvas><div id="info"></div><div id="busy"></div></div>
+ <div class="bar">
+  <button onclick="resetView()"><b>⟳</b>Сброс вида</button>
+  <button id="bWire" onclick="tog('wire')"><b>▦</b>Каркас</button>
+  <button id="bGrid" onclick="tog('grid')"><b>#</b>Сетка</button>
+  <button onclick="cycleLight()"><b>☀</b>Свет</button>
+ </div>
+</div>
+
+<div id="set" class="screen">
+ <div class="top"><button class="ic" onclick="openSet(0)">←</button><span class="t">Настройки</span></div>
+ <div class="lb">Освещение</div><div class="seg" id="sLight"><button>☀ День</button><button>☾ Ночь</button><button>🖼 Студия</button></div>
+ <div class="lb">Фон</div><div class="seg" id="sBg" style="gap:14px"></div>
+ <div class="lb">Качество</div><div class="seg" id="sQ"><button data-v="auto">Авто</button><button data-v="high">Высокое</button><button data-v="mid">Среднее</button></div>
+ <div class="row" onclick="tog('grid')">Показывать сетку<div class="sw" id="tGrid"></div></div>
+ <div class="row" onclick="tog('shadow')">Показывать тени<div class="sw" id="tShadow"></div></div>
+ <div class="row" onclick="tog('rot')">Автоповорот<div class="sw" id="tRot"></div></div>
+ <div class="row" onclick="tog('wire')">Каркас (wireframe)<div class="sw" id="tWire"></div></div>
+ <div class="lb">3D Model Viewer v1.0.0 · three.js</div>
+</div>
+
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -47,62 +73,93 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
-const stage=document.querySelector('#stage'), empty=document.querySelector('#empty'), status=document.querySelector('#status');
-const scene=new THREE.Scene(); scene.background=null;
-const camera=new THREE.PerspectiveCamera(45,1,.01,10000); camera.position.set(3,2.2,4);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
-stage.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true;
-scene.add(new THREE.HemisphereLight(0xffffff,0x29354a,2));
-const key=new THREE.DirectionalLight(0xffffff,3); key.position.set(4,7,5); scene.add(key);
-const fill=new THREE.DirectionalLight(0x75aaff,1.3); fill.position.set(-5,2,-4); scene.add(fill);
-const grid=new THREE.GridHelper(12,24,0x385070,0x26354a); grid.visible=false; scene.add(grid);
-let current=null, wire=false, bright=true;
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
-new ResizeObserver(resize).observe(stage); resize();
-function frame(obj){
- const box=new THREE.Box3().setFromObject(obj), size=box.getSize(new THREE.Vector3()), center=box.getCenter(new THREE.Vector3());
- obj.position.sub(center); const max=Math.max(size.x,size.y,size.z)||1;
- camera.position.set(max*1.6,max*1.15,max*1.8); controls.target.set(0,0,0);
- camera.near=max/1000;camera.far=max*100;camera.updateProjectionMatrix();controls.update();
+const $=s=>document.querySelector(s);
+const S=Object.assign({light:0,bg:'#0b0e17',q:'auto',grid:false,shadow:true,rot:false,wire:false},(()=>{try{return JSON.parse(localStorage.s)}catch(e){return{}}})());
+const save=()=>{try{localStorage.s=JSON.stringify(S)}catch(e){}};
+const show=id=>document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));
+
+const renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,preserveDrawingBuffer:true});
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(45,1,.01,500);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.autoRotateSpeed=2;
+const env=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+const grid=new THREE.GridHelper(6,24,0x4466aa,0x223355);scene.add(grid);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.35}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const lights=new THREE.Group();scene.add(lights);
+let model=null;
+
+function applyLight(){
+  lights.clear();
+  scene.environment=S.light===1?null:env; scene.environmentIntensity=S.light===2?1.2:.7;
+  const d=new THREE.DirectionalLight(0xffffff,S.light===0?2.2:S.light===1?.5:0);
+  d.position.set(3,5,3);d.castShadow=true;d.shadow.mapSize.set(2048,2048);
+  Object.assign(d.shadow.camera,{left:-4,right:4,top:4,bottom:-4,near:.1,far:20});d.shadow.bias=-.0005;
+  lights.add(d,new THREE.HemisphereLight(0xaabbff,0x222233,S.light===1?.35:.15));
+  if(S.light===1){const p=new THREE.PointLight(0xffb36b,25,12);p.position.set(-1.5,1.5,1.5);lights.add(p);}
 }
-function show(obj,name){
- if(current)scene.remove(current);current=obj;scene.add(obj);frame(obj);
- empty.style.display='none';document.querySelector('#filename').textContent=name;
- status.textContent='Модель загружена · Вращайте одним пальцем, масштабируйте двумя';
+function applyAll(){
+  scene.background=new THREE.Color(S.bg);
+  renderer.setPixelRatio(S.q==='high'?devicePixelRatio:S.q==='mid'?1:Math.min(devicePixelRatio,2));
+  grid.visible=S.grid;ground.visible=S.shadow;lights.children.forEach(l=>{if(l.isDirectionalLight)l.castShadow=S.shadow});
+  ctl.autoRotate=S.rot;
+  if(model)model.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>m.wireframe=S.wire)});
+  resize();
+  ['Grid','Shadow','Rot','Wire'].forEach(k=>$('#t'+k).classList.toggle('on',S[k.toLowerCase()]));
+  $('#bWire').classList.toggle('on',S.wire);$('#bGrid').classList.toggle('on',S.grid);
+  $('#sLight').querySelectorAll('button').forEach((b,i)=>b.classList.toggle('on',i===S.light));
+  $('#sBg').querySelectorAll('.dot').forEach(d=>d.classList.toggle('on',d.dataset.c===S.bg));
+  $('#sQ').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.q));
 }
-function localURL(file){return URL.createObjectURL(file)}
-async function load(file){
- const ext=file.name.split('.').pop().toLowerCase();status.textContent='Загрузка '+file.name+'…';
- const url=localURL(file);
- try{
-  let obj;
-  if(ext==='glb'||ext==='gltf'){
-   obj=await new Promise((resolve,reject)=>new GLTFLoader().load(url,g=>resolve(g.scene),undefined,reject));
-  }else if(ext==='obj'){
-   obj=await new Promise((resolve,reject)=>new OBJLoader().load(url,resolve,undefined,reject));
-  }else if(ext==='fbx'){
-   obj=await new Promise((resolve,reject)=>new FBXLoader().load(url,resolve,undefined,reject));
-  }else if(ext==='stl'){
-   const geo=await new Promise((resolve,reject)=>new STLLoader().load(url,resolve,undefined,reject));
-   geo.computeVertexNormals();obj=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x9bb7d5,metalness:.18,roughness:.55}));
-  }else if(ext==='blend'){
-   throw new Error('Файл .blend нужно предварительно конвертировать в GLB. См. README.');
-  }else throw new Error('Формат не поддерживается');
-  show(obj,file.name);
- }catch(e){status.textContent='Не удалось открыть: '+(e.message||e);console.error(e)}
- finally{URL.revokeObjectURL(url)}
-}
-const picker=document.querySelector('#file');
-function openPicker(){picker.click()}
-document.querySelector('#openTop').onclick=openPicker;document.querySelector('#openBottom').onclick=openPicker;
-picker.addEventListener('change',e=>{if(e.target.files[0])load(e.target.files[0]);e.target.value=''});
-document.querySelector('#reset').onclick=()=>{if(current)frame(current)};
-document.querySelector('#wire').onclick=()=>{wire=!wire;if(current)current.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.wireframe=wire)}})};
-document.querySelector('#light').onclick=()=>{bright=!bright;key.intensity=bright?3:1.2;fill.intensity=bright?1.3:.25};
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
-</script>
-</body></html>
+function resize(){const v=$('#view');if(!v.clientWidth)return;renderer.setSize(v.clientWidth,v.clientHeight,false);cam.aspect=v.clientWidth/v.clientHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);
+renderer.setAnimationLoop(()=>{ctl.update();renderer.render(scene,cam)});
+
+// settings UI
+['#0b0e17','#8a93a8','#2d7dc4','#7b3fe4','#ffffff'].forEach(c=>{const d=document.createElement('div');d.className='dot';d.style.background=c;d.dataset.c=c;d.onclick=()=>{S.bg=c;save();applyAll()};$('#sBg').append(d)});
+$('#sLight').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{S.light=i;save();applyLight();applyAll()});
+$('#sQ').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.q=b.dataset.v;save();applyAll()});
+window.tog=k=>{S[k]=!S[k];save();applyAll()};
+window.cycleLight=()=>{S.light=(S.light+1)%3;save();applyLight();applyAll()};
+window.openSet=o=>{show(o?'set':'viewer');if(!o)setTimeout(resize,50)};
+window.resetView=()=>{ if(!model)return;const r=1.9;cam.position.set(r*1.1,r*.7,r*1.3);ctl.target.set(0,0,0);ctl.update()};
+window.shot=()=>{const a=document.createElement('a');a.href=renderer.domElement.toDataURL('image/png');a.download='model.png';a.click()};
+window.onBack=()=>{const on=document.querySelector('.screen.on').id;if(on==='set'){openSet(0);return true}if(on==='viewer'){show('start');return true}return false};
+
+// bundled models
+(()=>{try{const l=Android.models().split('|').filter(Boolean);const box=$('#bundled');
+ if(!l.length)box.innerHTML='<div class="item" style="color:#8a93a8">Положи .blend/.glb в папку models/ репозитория — сборка вошьёт их в APK</div>';
+ l.forEach(n=>{const d=document.createElement('div');d.className='item';d.textContent=n;d.onclick=()=>openModel(n,'/assets/models/'+encodeURIComponent(n));box.append(d)})}catch(e){}})();
+
+const busy=(h)=>{const b=$('#busy');b.style.display=h?'flex':'none';b.innerHTML=h||''};
+window.openModel=async(name,url)=>{
+  show('viewer');$('#title').textContent=name;busy('Загрузка модели…<br>текстуры и материалы подгружаются автоматически');resize();
+  const ext=name.split('.').pop().toLowerCase();
+  try{
+    if(ext==='blend')throw new Error('Формат .blend нельзя отрисовать на телефоне напрямую.<br><br>Положи файл в папку <b>models/</b> репозитория — GitHub Actions сконвертирует его в GLB вместе с текстурами и вошьёт в APK. Или экспортируй в GLB в Blender (File → Export → glTF 2.0).');
+    const buf=await (await fetch(url)).arrayBuffer();let obj;
+    if(ext==='glb'||ext==='gltf'){
+      obj=(await new Promise((ok,no)=>new GLTFLoader().parse(ext==='glb'?buf:new TextDecoder().decode(buf),'',ok,no))).scene;
+    }else if(ext==='obj')obj=new OBJLoader().parse(new TextDecoder().decode(buf));
+    else if(ext==='fbx')obj=new FBXLoader().parse(buf,'');
+    else if(ext==='stl')obj=new THREE.Mesh(new STLLoader().parse(buf),new THREE.MeshStandardMaterial({color:0xb8c0d0,roughness:.5,metalness:.2}));
+    else throw new Error('Неподдерживаемый формат: .'+ext);
+    if(model){scene.remove(model);model.traverse(o=>{o.geometry?.dispose()})}
+    const holder=new THREE.Group();holder.add(obj);
+    let b=new THREE.Box3().setFromObject(obj);const sz=b.getSize(new THREE.Vector3());
+    obj.scale.setScalar(2/Math.max(sz.x,sz.y,sz.z,1e-6));
+    b=new THREE.Box3().setFromObject(obj);const c=b.getCenter(new THREE.Vector3());
+    obj.position.sub(c);b=new THREE.Box3().setFromObject(holder);
+    ground.position.y=grid.position.y=b.min.y-.001;
+    let tris=0,tex=0,seen=new Set();
+    holder.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const g=o.geometry;tris+=(g.index?g.index.count:g.attributes.position.count)/3;
+      [].concat(o.material).forEach(m=>{for(const k in m){const t=m[k];if(t&&t.isTexture&&!seen.has(t)){seen.add(t);tex++}}})}});
+    model=holder;scene.add(model);applyAll();resetView();
+    $('#info').textContent=`${Math.round(tris).toLocaleString('ru')} полиг.\n${tex} текстур`;busy('');
+  }catch(e){busy('⚠ '+(e.message||e))}
+};
+applyLight();applyAll();
+</script></body></html>
